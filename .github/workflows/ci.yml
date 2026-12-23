@@ -26,4 +26,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Everything runs with administrator rights here, and then Windows only shows menus that are
+      # registered for the whole computer.
+      - name: Register the Explorer menu
+        if: runner.os == 'Windows'
+        run: reg add "HKLM\Software\Classes\CLSID\{6F2C1F0E-8A57-4C5B-9D3E-52B7A1C4E90D}\InprocServer32" /ve /d rustyzip_shell.dll
       - run: cargo test --workspace

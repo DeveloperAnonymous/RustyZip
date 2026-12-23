@@ -22,7 +22,7 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             formats: app,dmg
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             formats: app,dmg
           - os: ubuntu-22.04
@@ -35,13 +35,33 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Install Linux GUI libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev libfuse2
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev libfuse2 libxcursor1 libxi6 libxkbcommon-x11-0
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
       - run: cargo install cargo-packager --locked
       - name: Build
         run: cargo build --release --target ${{ matrix.target }} -p rustyzip -p rustyzip-shell -p rz
+      - name: Try the command line tool
+        shell: bash
+        run: |
+          rz=$PWD/target/${{ matrix.target }}/release/rz
+          cd "$RUNNER_TEMP"
+          "$rz" a try.7z "$GITHUB_WORKSPACE/crates" -x 9
+          "$rz" x try.7z -o try
+          diff -r "$GITHUB_WORKSPACE/crates" try/crates
+      # The packager would download this file itself, but with rights that appimagetool refuses.
+      - name: Get the launcher for the AppImage
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.cache/.cargo-packager/AppImage
+          cd ~/.cache/.cargo-packager/AppImage
+          curl -fsSLO https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 AppRun-x86_64
+      # The packager signs the app before the tools in it, which only works if they are signed already.
+      - name: Sign the command line tool
+        if: runner.os == 'macOS'
+        run: codesign --force --sign - target/${{ matrix.target }}/release/rz
       - name: Package installers
         working-directory: crates/rustyzip
         run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
@@ -49,6 +69,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
+          cp LICENSE crates/rustyzip/packaging/licenses/third-party-licenses.txt target/${{ matrix.target }}/release
           cd target/${{ matrix.target }}/release
           shopt -s nullglob
           installers=(*-setup.exe *.dmg *.deb *.AppImage)
@@ -58,9 +79,9 @@ jobs:
           fi
           cp "${installers[@]}" ../../../dist/
           if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a ../../../dist/rustyzip-${{ matrix.target }}.zip rustyzip.exe rz.exe
+            7z a ../../../dist/rustyzip-${{ matrix.target }}.zip rustyzip.exe rz.exe LICENSE third-party-licenses.txt
           else
-            tar -czf ../../../dist/rustyzip-${{ matrix.target }}.tar.gz rustyzip rz
+            tar -czf ../../../dist/rustyzip-${{ matrix.target }}.tar.gz rustyzip rz LICENSE third-party-licenses.txt
           fi
       - uses: actions/upload-artifact@v7
         with:

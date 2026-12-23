@@ -149,6 +149,7 @@ fn menu_texts(menu: HMENU) -> Vec<String> {
         .collect()
 }
 
+/// Fails with administrator rights, unless the menu is registered for the whole computer.
 #[test]
 fn shell_context_menu_opens_the_submenu() {
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).unwrap() };

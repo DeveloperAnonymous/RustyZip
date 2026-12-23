@@ -46,8 +46,7 @@ Packing runs on all cores, and so does unpacking wherever the archive allows it:
 
 ## Install
 
-There is no release yet, so [build RustyZip from source](#building-from-source) for now. Later,
-installers will be on the [Releases](https://github.com/DeveloperAnonymous/RustyZip/releases) page:
+Get an installer from the [latest release](https://github.com/DeveloperAnonymous/RustyZip/releases/latest):
 
 | OS      | Installer                                                      |
 |---------|----------------------------------------------------------------|
@@ -55,7 +54,16 @@ installers will be on the [Releases](https://github.com/DeveloperAnonymous/Rusty
 | macOS   | `.dmg`, for Apple silicon or Intel                             |
 | Linux   | `.deb` or `.AppImage`                                          |
 
-Each release also has a plain `.zip` or `.tar.gz` holding the two binaries.
+Each release also has a plain `.zip` or `.tar.gz` holding the two programs.
+
+The installers are not signed, so the first start needs a confirmation:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** try to open RustyZip, then choose **Open Anyway** in the system settings, under
+  **Privacy & Security**.
+
+On a Mac, open archives with the button in RustyZip or drop them on its window. Opening them from the
+Finder does not work yet.
 
 Releases are built by `.github/workflows/release.yml` whenever a tag such as `v0.1.0` is pushed.
 
@@ -93,8 +101,8 @@ cargo build --release            # target/release/rustyzip (app) and rz (CLI)
 cargo test --workspace
 ```
 
-On Linux, the app needs the usual winit/OpenGL development packages, for example
-`libxkbcommon-dev libwayland-dev libgl1-mesa-dev` on Debian or Ubuntu.
+On Linux, the app loads some libraries when it starts. Most desktops have them; on Debian and Ubuntu
+the packages are `libegl1 libxcursor1 libxi6 libxkbcommon-x11-0`.
 
 To build installers, use [cargo-packager](https://github.com/crabnebula-dev/cargo-packager):
 
@@ -143,4 +151,11 @@ against 0.6 s for the archive of 7-Zip.
 
 ## License
 
-MIT
+MIT. The licenses of the libraries inside come with every installer, in `third-party-licenses.txt`.
+After a change of the libraries, [cargo-about](https://github.com/EmbarkStudios/cargo-about) writes
+that file anew:
+
+```sh
+cd crates/rustyzip/packaging/licenses
+cargo about generate --manifest-path ../../../../Cargo.toml --workspace -c about.toml -o third-party-licenses.txt about.hbs
+```

@@ -27,12 +27,15 @@ winresource = "0.1.34"
 product-name = "RustyZip"
 identifier = "io.github.developeranonymous.rustyzip"
 description = "A fast archiver for 7z, zip, tar, gzip, bzip2, xz and zstd."
+long-description = "It has a desktop app, and rz for the command line."
 category = "Utility"
 publisher = "DeveloperAnonymous"
+authors = ["DeveloperAnonymous <40847862+DeveloperAnonymous@users.noreply.github.com>"]
 homepage = "https://github.com/DeveloperAnonymous/RustyZip"
 icons = ["assets/icon-32.png", "assets/icon-128.png", "assets/icon-256.png", "assets/icon-512.png", "assets/icon.ico"]
 binaries = [{ path = "rustyzip", main = true }, { path = "rz" }]
 license-file = "../../LICENSE"
+resources = [{ src = "packaging/licenses/third-party-licenses.txt", target = "third-party-licenses.txt" }]
 
 [[package.metadata.packager.file-associations]]
 extensions = ["7z"]
@@ -173,7 +176,25 @@ SectionEnd
 '''
 
 [package.metadata.packager.deb]
+package-name = "rustyzip"
 section = "utils"
+# The app loads most of these when it starts, so the package has to name them.
+depends = [
+    "libc6 (>= 2.35)",
+    "libdbus-1-3",
+    "libegl1",
+    "libfontconfig1",
+    "libgcc-s1",
+    "libwayland-client0",
+    "libwayland-cursor0",
+    "libwayland-egl1",
+    "libx11-6",
+    "libx11-xcb1",
+    "libxcursor1",
+    "libxi6",
+    "libxkbcommon0",
+    "libxkbcommon-x11-0",
+]
 
 [package.metadata.packager.deb.files]
 "packaging/linux/rustyzip-add-7z.nemo_action" = "usr/share/nemo/actions/rustyzip-add-7z.nemo_action"
@@ -188,5 +209,11 @@ section = "utils"
 "packaging/linux/rustyzip-open.nemo_action" = "usr/share/nemo/actions/rustyzip-open.nemo_action"
 "packaging/linux/rustyzip-test.nemo_action" = "usr/share/nemo/actions/rustyzip-test.nemo_action"
 
+[package.metadata.packager.appimage]
+libs = ["libXcursor.so.1", "libXi.so.6", "libxkbcommon.so.0", "libxkbcommon-x11.so.0"]
+
 [package.metadata.packager.macos]
 minimum-system-version = "11.0"
+info-plist-path = "packaging/macos/Info.plist"
+# Signs without a name. Unsigned apps from the internet count as damaged on a Mac.
+signing-identity = "-"
