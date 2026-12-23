@@ -1,0 +1,6 @@
+[Nemo Action]
+Name=RustyZip: Add to .zip
+Exec=rustyzip add-to zip %F
+Icon-Name=rustyzip
+Selection=notnone
+Extensions=any;

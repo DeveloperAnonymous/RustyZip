@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/x-7z-compressed;application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-bzip2;application/x-bzip2-compressed-tar;application/x-xz;application/x-xz-compressed-tar;application/zstd;application/x-zstd-compressed-tar;
+Actions=extract-here;extract-to;test;
+X-KDE-Submenu=RustyZip
+
+[Desktop Action extract-here]
+Name=Extract here
+Icon=rustyzip
+Exec=rustyzip extract-here %F
+
+[Desktop Action extract-to]
+Name=Extract to its own folder
+Icon=rustyzip
+Exec=rustyzip extract-to %F
+
+[Desktop Action test]
+Name=Test archive
+Icon=rustyzip
+Exec=rustyzip test %F

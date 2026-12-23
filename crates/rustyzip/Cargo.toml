@@ -1,0 +1,192 @@
+[package]
+name = "rustyzip"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "RustyZip: a fast archiver with a clean interface."
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+dirs = "7.0.0"
+eframe = "0.38.1"
+rfd = "0.18.0"
+rustyzip-core = { version = "0.1.0", path = "../rustyzip-core" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tar = "0.4.47"
+tempfile = "3.27.0"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
+[package.metadata.packager]
+product-name = "RustyZip"
+identifier = "io.github.developeranonymous.rustyzip"
+description = "A fast archiver for 7z, zip, tar, gzip, bzip2, xz and zstd."
+category = "Utility"
+publisher = "DeveloperAnonymous"
+homepage = "https://github.com/DeveloperAnonymous/RustyZip"
+icons = ["assets/icon-32.png", "assets/icon-128.png", "assets/icon-256.png", "assets/icon-512.png", "assets/icon.ico"]
+binaries = [{ path = "rustyzip", main = true }, { path = "rz" }]
+license-file = "../../LICENSE"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["7z"]
+mime-type = "application/x-7z-compressed"
+description = "7z archive"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["zip"]
+mime-type = "application/zip"
+description = "Zip archive"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["tar"]
+mime-type = "application/x-tar"
+description = "Tar archive"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["gz"]
+mime-type = "application/gzip"
+description = "Gzip file"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["tgz"]
+mime-type = "application/x-compressed-tar"
+description = "Tar archive, gzip"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["bz2"]
+mime-type = "application/x-bzip2"
+description = "Bzip2 file"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["tbz2"]
+mime-type = "application/x-bzip2-compressed-tar"
+description = "Tar archive, bzip2"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["xz"]
+mime-type = "application/x-xz"
+description = "XZ file"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["txz"]
+mime-type = "application/x-xz-compressed-tar"
+description = "Tar archive, xz"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["zst"]
+mime-type = "application/zstd"
+description = "Zstandard file"
+role = "editor"
+
+[[package.metadata.packager.file-associations]]
+extensions = ["tzst"]
+mime-type = "application/x-zstd-compressed-tar"
+description = "Tar archive, zstd"
+role = "editor"
+
+[package.metadata.packager.nsis]
+installer-icon = "assets/icon.ico"
+preinstall-section = '''
+!define SHELL_CLASS "{6F2C1F0E-8A57-4C5B-9D3E-52B7A1C4E90D}"
+!define SHELL_MENU_KEY "Software\Classes\AllFilesystemObjects\shell\RustyZip"
+!searchreplace SHELL_DLL_SOURCE "${MAINBINARYSRCPATH}" "rustyzip.exe" "rustyzip_shell.dll"
+
+; Explorer keeps the DLL loaded, and Windows can rename a loaded file but not replace it.
+!macro RUSTYZIP_RELEASE_DLL
+  ${If} ${FileExists} "$INSTDIR\rustyzip_shell.dll"
+    GetTempFileName $R1
+    Delete "$R1"
+    Rename "$INSTDIR\rustyzip_shell.dll" "$R1"
+    Delete /REBOOTOK "$R1"
+  ${EndIf}
+!macroend
+
+; Gives an extension back to whatever opened it before RustyZip.
+!macro RUSTYZIP_RELEASE_EXTENSION EXT
+  ReadRegStr $R1 SHCTX "Software\Classes\.${EXT}" ""
+  ${If} $R1 == "${EXT}"
+    ReadRegStr $R1 SHCTX "Software\Classes\.${EXT}" "${EXT}_backup"
+    ${If} $R1 == ""
+    ${OrIf} $R1 == "${EXT}"
+      DeleteRegValue SHCTX "Software\Classes\.${EXT}" ""
+    ${Else}
+      WriteRegStr SHCTX "Software\Classes\.${EXT}" "" "$R1"
+    ${EndIf}
+    DeleteRegValue SHCTX "Software\Classes\.${EXT}" "${EXT}_backup"
+    DeleteRegKey SHCTX "Software\Classes\${EXT}"
+  ${EndIf}
+!macroend
+
+!macro RUSTYZIP_RELEASE_EXTENSIONS
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "7z"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "zip"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "tar"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "gz"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "tgz"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "bz2"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "tbz2"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "xz"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "txz"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "zst"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSION "tzst"
+!macroend
+
+!macro RUSTYZIP_REFRESH_EXPLORER
+  System::Call "shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)"
+!macroend
+
+Section "RustyZipShell"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSIONS
+  !insertmacro RUSTYZIP_RELEASE_DLL
+  SetOutPath $INSTDIR
+  File "${SHELL_DLL_SOURCE}"
+  WriteRegStr SHCTX "Software\Classes\CLSID\${SHELL_CLASS}" "" "RustyZip menu"
+  WriteRegStr SHCTX "Software\Classes\CLSID\${SHELL_CLASS}\InprocServer32" "" "$INSTDIR\rustyzip_shell.dll"
+  WriteRegStr SHCTX "Software\Classes\CLSID\${SHELL_CLASS}\InprocServer32" "ThreadingModel" "Apartment"
+  WriteRegStr SHCTX "${SHELL_MENU_KEY}" "ExplorerCommandHandler" "${SHELL_CLASS}"
+  !insertmacro RUSTYZIP_REFRESH_EXPLORER
+SectionEnd
+
+Section "un.RustyZipShell"
+  DeleteRegKey SHCTX "${SHELL_MENU_KEY}"
+  DeleteRegKey SHCTX "Software\Classes\CLSID\${SHELL_CLASS}"
+  !insertmacro RUSTYZIP_RELEASE_EXTENSIONS
+  !insertmacro RUSTYZIP_RELEASE_DLL
+  !insertmacro RUSTYZIP_REFRESH_EXPLORER
+SectionEnd
+'''
+
+[package.metadata.packager.deb]
+section = "utils"
+
+[package.metadata.packager.deb.files]
+"packaging/linux/rustyzip-add-7z.nemo_action" = "usr/share/nemo/actions/rustyzip-add-7z.nemo_action"
+"packaging/linux/rustyzip-add-zip.nemo_action" = "usr/share/nemo/actions/rustyzip-add-zip.nemo_action"
+"packaging/linux/rustyzip-add.desktop" = "usr/share/kio/servicemenus/rustyzip-add.desktop"
+"packaging/linux/rustyzip-compress.nemo_action" = "usr/share/nemo/actions/rustyzip-compress.nemo_action"
+"packaging/linux/rustyzip-extract-here.nemo_action" = "usr/share/nemo/actions/rustyzip-extract-here.nemo_action"
+"packaging/linux/rustyzip-extract-to.nemo_action" = "usr/share/nemo/actions/rustyzip-extract-to.nemo_action"
+"packaging/linux/rustyzip-extract.desktop" = "usr/share/kio/servicemenus/rustyzip-extract.desktop"
+"packaging/linux/rustyzip-extract.nemo_action" = "usr/share/nemo/actions/rustyzip-extract.nemo_action"
+"packaging/linux/rustyzip-open.desktop" = "usr/share/kio/servicemenus/rustyzip-open.desktop"
+"packaging/linux/rustyzip-open.nemo_action" = "usr/share/nemo/actions/rustyzip-open.nemo_action"
+"packaging/linux/rustyzip-test.nemo_action" = "usr/share/nemo/actions/rustyzip-test.nemo_action"
+
+[package.metadata.packager.macos]
+minimum-system-version = "11.0"

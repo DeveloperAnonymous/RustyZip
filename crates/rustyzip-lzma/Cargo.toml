@@ -1,0 +1,11 @@
+[package]
+name = "rustyzip-lzma"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "LZMA2 for many cores: an encoder whose threads share one history, and fast decoders."
+
+[dev-dependencies]
+liblzma = { version = "0.4.9", features = ["static"] }
+lzma-rust2 = "0.26.1"

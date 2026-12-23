@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: Package (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            formats: nsis
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            formats: app,dmg
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            formats: app,dmg
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            formats: deb,appimage
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install Linux GUI libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libgl1-mesa-dev libfuse2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: cargo install cargo-packager --locked
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }} -p rustyzip -p rustyzip-shell -p rz
+      - name: Package installers
+        working-directory: crates/rustyzip
+        run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
+      - name: Collect installers and plain binaries
+        shell: bash
+        run: |
+          mkdir -p dist
+          cd target/${{ matrix.target }}/release
+          shopt -s nullglob
+          installers=(*-setup.exe *.dmg *.deb *.AppImage)
+          if [ ${#installers[@]} -eq 0 ]; then
+            echo "cargo packager produced no installer"
+            exit 1
+          fi
+          cp "${installers[@]}" ../../../dist/
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a ../../../dist/rustyzip-${{ matrix.target }}.zip rustyzip.exe rz.exe
+          else
+            tar -czf ../../../dist/rustyzip-${{ matrix.target }}.tar.gz rustyzip rz
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rustyzip-${{ matrix.target }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.zip
+            dist/*.tar.gz
+
+  release:
+    name: Publish release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true

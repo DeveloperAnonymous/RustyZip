@@ -1,0 +1,6 @@
+[Nemo Action]
+Name=RustyZip: Extract files...
+Exec=rustyzip extract %F
+Icon-Name=rustyzip
+Selection=s
+Extensions=7z;zip;tar;gz;tgz;bz2;tbz2;xz;txz;zst;tzst;001;

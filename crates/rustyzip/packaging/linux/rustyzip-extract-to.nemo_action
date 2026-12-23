@@ -1,0 +1,6 @@
+[Nemo Action]
+Name=RustyZip: Extract to its own folder
+Exec=rustyzip extract-to %F
+Icon-Name=rustyzip
+Selection=notnone
+Extensions=7z;zip;tar;gz;tgz;bz2;tbz2;xz;txz;zst;tzst;001;

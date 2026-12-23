@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=compress;add-7z;add-zip;
+X-KDE-Submenu=RustyZip
+
+[Desktop Action compress]
+Name=Add to archive...
+Icon=rustyzip
+Exec=rustyzip compress %F
+
+[Desktop Action add-7z]
+Name=Add to .7z
+Icon=rustyzip
+Exec=rustyzip add-to 7z %F
+
+[Desktop Action add-zip]
+Name=Add to .zip
+Icon=rustyzip
+Exec=rustyzip add-to zip %F
